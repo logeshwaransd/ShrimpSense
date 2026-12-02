@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ShrimpSense | Pond Monitoring</title>
+<style>
+:root{--navy:#0A2540;--orange:#FF6B4A;--bg:#F4F7FA;--white:#fff;--muted:#718096;--border:#E5EAF0;--green:#15966B;--red:#DC4545;--yellow:#D99A20}
+*{box-sizing:border-box;margin:0;padding:0;font-family:Arial,sans-serif}
+body{background:var(--bg);color:var(--navy);min-height:100vh}
+.app{display:flex;min-height:100vh}
+.sidebar{width:245px;flex-shrink:0;background:var(--navy);color:#fff;padding:25px 16px;display:flex;flex-direction:column;position:fixed;inset:0 auto 0 0;z-index:10}
+.logo{font-size:23px;font-weight:800;padding:5px 12px 30px}.logo span{color:var(--orange)}
+.nav-label{font-size:10px;letter-spacing:1.5px;color:#8FA5B8;padding:0 12px 10px}
+nav{display:flex;flex-direction:column;gap:7px}
+nav button{width:100%;text-align:left;background:transparent;color:#DCE6EF;padding:13px 14px;border:0;border-radius:9px;font-weight:700;cursor:pointer;font-size:14px}
+nav button.active,nav button:hover{background:var(--orange);color:#fff}
+.sidebar-bottom{margin-top:auto;border-top:1px solid #29445C;padding:18px 10px 5px}
+.connection{font-size:12px;color:#DCE6EF;background:#173B59;padding:11px 12px;border-radius:9px;margin-bottom:10px}
+.sidebar-bottom button{width:100%;margin-top:8px}
+main{margin-left:245px;width:calc(100% - 245px);padding:30px;max-width:1600px}
+.page{display:none}.page.active{display:block}
+.topline{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:26px;flex-wrap:wrap}
+.heading h1{font-size:29px;margin-bottom:8px}.heading p{color:var(--muted);line-height:1.6;font-size:14px}
+button{border:0;border-radius:9px;padding:12px 17px;font-weight:700;cursor:pointer}
+.primary{background:var(--orange);color:#fff}.secondary{background:#fff;color:var(--navy);border:1px solid var(--border)}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:17px;margin-bottom:20px}
+.card{background:#fff;padding:21px;border:1px solid var(--border);border-radius:15px;box-shadow:0 4px 15px rgba(10,37,64,.035);margin-bottom:18px;min-width:0}
+.card-label{color:var(--muted);font-size:13px;margin-bottom:15px}.value{font-size:32px;font-weight:800;overflow-wrap:anywhere}.unit{font-size:14px;color:var(--muted)}
+.card-status{display:inline-block;margin-top:13px;padding:7px 11px;border-radius:20px;font-size:11px;font-weight:700;background:#EDF1F5;color:var(--muted)}
+.good{background:#E6F7F0;color:var(--green)}.warning{background:#FFF5DF;color:var(--yellow)}.danger{background:#FDECEC;color:var(--red)}
+.layout{display:grid;grid-template-columns:1.3fr 1fr;gap:18px}.section-title{font-size:18px;font-weight:800;margin-bottom:16px}
+.ai-panel{background:var(--navy);color:#fff;padding:24px;border-radius:15px;margin-bottom:18px}
+.ai-tag{display:inline-block;background:rgba(255,107,74,.2);color:#FFAA95;padding:7px 11px;border-radius:20px;font-size:10px;font-weight:700;margin-bottom:16px;letter-spacing:.5px}
+.ai-panel h2{font-size:22px;margin-bottom:10px}.ai-panel p{color:#D5E0EA;font-size:14px;line-height:1.7}
+.ai-result{margin-top:15px;padding:14px;background:#173B59;border-radius:10px;font-size:13px;line-height:1.7}
+.alert-list{display:flex;flex-direction:column;gap:10px}.alert-item{padding:12px;border-radius:9px;background:#F7F9FB;border-left:4px solid var(--green);font-size:12px;line-height:1.6}.alert-item.warning-alert{border-left-color:var(--yellow)}.alert-item.danger-alert{border-left-color:var(--red)}
+.history{max-height:260px;overflow-y:auto}.history-row{display:flex;justify-content:space-between;gap:10px;padding:11px 0;border-bottom:1px solid var(--border);font-size:12px}.history-row strong{text-align:right}
+.setting-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:13px}.setting label{display:block;font-size:11px;color:var(--muted);margin-bottom:7px}.setting input{width:100%;padding:11px;border:1px solid var(--border);border-radius:8px}
+.chat-box{background:#fff;border:1px solid var(--border);border-radius:15px;padding:20px}.chat-messages{height:290px;overflow-y:auto;margin-bottom:15px}.chat-message{padding:12px;background:#F2F5F8;border-radius:10px;margin-bottom:10px;font-size:13px;line-height:1.6}.chat-message.user{background:#FFF0EC;margin-left:25px}
+.chat-input{display:flex;gap:8px}.chat-input input{flex:1;min-width:0;padding:13px;border:1px solid var(--border);border-radius:9px;outline:none}
+.species-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:18px}.species-card{background:#fff;border:1px solid var(--border);border-radius:15px;overflow:hidden}.species-card img{width:100%;height:190px;object-fit:cover;background:#E8EEF3}.species-content{padding:20px}.species-content h3{margin-bottom:10px}.species-content p,.sensor-card p{color:var(--muted);font-size:13px;line-height:1.7;margin-top:6px}
+.sensor-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:15px}.sensor-card{background:#fff;padding:20px;border:1px solid var(--border);border-radius:13px}.sensor-card h3{margin-bottom:12px;font-size:16px}
+.chart-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.chart-card{background:#fff;border:1px solid var(--border);border-radius:15px;padding:20px;min-width:0}.chart-card.full{grid-column:1/-1}.chart-wrap{height:250px;position:relative}.chart-wrap canvas{width:100%;height:100%;display:block}.average-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:15px;margin-bottom:18px}.average-value{font-size:25px;font-weight:800;margin-top:7px}.muted{color:var(--muted);font-size:12px;line-height:1.6}
+footer{text-align:center;padding:25px;color:var(--muted);font-size:11px}
+@media(max-width:950px){.sidebar{width:210px}main{margin-left:210px;width:calc(100% - 210px);padding:22px}.cards,.sensor-grid{grid-template-columns:1fr}.layout{grid-template-columns:1fr}.average-grid{grid-template-columns:1fr}}
+@media(max-width:650px){.app{display:block}.sidebar{position:relative;width:100%;height:auto;padding:15px}.logo{padding:3px 8px 15px}nav{display:grid;grid-template-columns:repeat(2,1fr)}.sidebar-bottom{margin-top:15px;padding-top:12px}main{margin:0;width:100%;padding:18px}.species-grid,.chart-grid{grid-template-columns:1fr}.chart-card.full{grid-column:auto}.heading h1{font-size:24px}.chat-input{flex-direction:column}}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="sidebar">
+  <div class="logo">ShrimpSense</div>
+  <div class="nav-label">WORKSPACE</div>
+  <nav>
+    <button class="active" onclick="showPage('home',this)">Dashboard</button>
+    <button onclick="showPage('suggestions',this)">Suggestions</button>
+    <button onclick="showPage('analytics',this)">Analytics</button>
+    <button onclick="showPage('knowledge',this)">Prawn Knowledge</button>
+  </nav>
+  <div class="sidebar-bottom">
+    <div class="connection" id="connectionStatus">USB: Disconnected</div>
+    <button class="secondary" onclick="enableNotifications()">Enable Notifications</button>
+    <button class="primary" onclick="connectESP32()">Connect ESP32</button>
+  </div>
+</aside>
+
+<main>
+<section class="page active" id="home">
+  <div class="topline">
+    <div class="heading"><h1>Shrimp Farm Monitoring</h1><p>Live pond readings, clear alerts and practical monitoring suggestions.</p></div>
+    <button class="secondary" onclick="showPage('analytics',document.querySelector('nav button:nth-child(3)'))">View Analytics</button>
+  </div>
+  <div class="cards">
+    <div class="card"><div class="card-label">Water Temperature</div><div class="value"><span id="temperature">--</span><span class="unit"> °C</span></div><div class="card-status" id="temperatureStatus">Waiting for sensor</div></div>
+    <div class="card"><div class="card-label">Water pH</div><div class="value" id="ph">--</div><div class="card-status" id="phStatus">Waiting for sensor</div></div>
+    <div class="card"><div class="card-label">Water Clarity</div><div class="value" id="clarityText">--</div><div class="card-status" id="turbidityStatus">Waiting for sensor</div></div>
+  </div>
+  <div class="layout">
+    <div>
+      <div class="ai-panel"><div class="ai-tag">SENSOR-BASED SUGGESTIONS</div><h2 id="homeAnalysisTitle">Waiting for sensor readings</h2><p id="homeAnalysis">Connect your ESP32 to begin receiving live readings.</p><div class="ai-result" id="homeAnalysisDetails">Your monitoring suggestions will appear here when readings arrive.</div></div>
+      <div class="card"><div class="section-title">Recent Sensor History</div><div class="history" id="history"><p class="muted">No readings received yet.</p></div></div>
+    </div>
+    <div>
+      <div class="card"><div class="section-title">Water Alerts</div><div class="alert-list" id="alerts"><div class="alert-item">No alerts yet. Connect your sensors.</div></div></div>
+      <div class="card">
+        <div class="section-title">Monitoring Thresholds</div><p class="muted" style="margin-bottom:15px">Editable prototype thresholds. They are not universal shrimp-farming standards.</p>
+        <div class="setting-grid">
+          <div class="setting"><label>Minimum pH</label><input id="phMin" type="number" value="7.5" step="0.1"></div>
+          <div class="setting"><label>Maximum pH</label><input id="phMax" type="number" value="8.5" step="0.1"></div>
+          <div class="setting"><label>Minimum Temp °C</label><input id="tempMin" type="number" value="26" step="0.5"></div>
+          <div class="setting"><label>Maximum Temp °C</label><input id="tempMax" type="number" value="32" step="0.5"></div>
+          <div class="setting"><label>Clear-water reference (internal)</label><input id="turbMin" type="number" value="0.38" step="0.001"></div>
+          <div class="setting"><label>Upper clarity reference (internal)</label><input id="turbMax" type="number" value="0.43" step="0.001"></div>
+        </div>
+        <button class="primary" style="width:100%;margin-top:16px" onclick="saveThresholds()">Save Thresholds</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="page" id="suggestions">
+  <div class="heading" style="margin-bottom:24px"><h1>Suggestions</h1><p>Practical next steps based on your live sensor readings and the thresholds you configure.</p></div>
+  <div class="ai-panel"><div class="ai-tag">SHRIMPSENSE SUGGESTIONS</div><h2 id="aiHeading">Your monitoring suggestions are ready</h2><p id="aiSummary">Connect your ESP32 to analyse incoming readings.</p><div class="ai-result" id="aiResult">Waiting for sensor readings.</div></div>
+  <div class="layout">
+    <div class="card"><div class="section-title">Current Sensor Information</div>
+      <div class="history-row"><span>Temperature</span><strong id="aiTemperature">--</strong></div>
+      <div class="history-row"><span>pH</span><strong id="aiPh">--</strong></div>
+      <div class="history-row"><span>Water clarity</span><strong id="aiClarity">--</strong></div>
+      <div class="history-row"><span>Today's readings</span><strong id="aiCount">0</strong></div>
+    </div>
+    <div class="card"><div class="section-title">How suggestions are generated</div><p class="muted">The website compares temperature, pH and turbidity-sensor readings with your configured thresholds. It highlights readings to recheck and suggests practical verification steps. Suggestions are generated by simple on-page rules; there is no Suggestions model or cloud Suggestions connection. They are monitoring guidance, not pond treatment instructions.</p></div>
+  </div>
+  
+</section>
+
+<section class="page" id="analytics">
+  <div class="heading" style="margin-bottom:22px"><h1>Analytics & Daily Averages</h1><p>Graphs and averages are calculated from readings received today and saved in this browser.</p></div>
+  <div class="average-grid">
+    <div class="card"><div class="card-label">Today's Average Temperature</div><div class="average-value" id="avgTemp">-- °C</div><div class="muted" id="avgTempCount">0 readings</div></div>
+    <div class="card"><div class="card-label">Today's Average pH</div><div class="average-value" id="avgPh">--</div><div class="muted" id="avgPhCount">0 readings</div></div>
+    <div class="card"><div class="card-label">Today's Average Clarity</div><div class="average-value" id="avgClarity">--</div><div class="muted" id="avgClarityCount">Based on average sensor signal</div></div>
+  </div>
+  <div class="chart-grid">
+    <div class="chart-card"><div class="section-title">Temperature Trend</div><div class="chart-wrap"><canvas id="tempChart"></canvas></div></div>
+    <div class="chart-card"><div class="section-title">pH Trend</div><div class="chart-wrap"><canvas id="phChart"></canvas></div></div>
+    <div class="chart-card full"><div class="section-title">Water Clarity Trend</div><div class="chart-wrap"><canvas id="clarityChart"></canvas></div><p class="muted">The graph uses the turbidity sensor's voltage internally. The dashboard shows plain-language clarity labels. These labels use provisional reference thresholds and need calibration with real water samples; they are not NTU measurements.</p></div>
+  </div>
+  <div class="card" style="margin-top:18px"><div class="section-title">Daily Data</div><p class="muted" id="dailySummary">No readings saved for today yet. Connect the ESP32 to start collecting data.</p><button class="secondary" style="margin-top:14px" onclick="exportData()">Export Saved Readings (CSV)</button></div>
+</section>
+
+<section class="page" id="knowledge">
+  <div class="heading" style="margin-bottom:24px"><h1>Prawn Knowledge Centre</h1><p>Learn about shrimp species and the sensors used in ShrimpSense Suggestions.</p></div>
+  <div class="section-title">Shrimp Species</div>
+  <div class="species-grid">
+    <div class="species-card"><img src="https://images.unsplash.com/photo-1565680018434-b513d5e5fd47?w=900" alt="Whiteleg shrimp"><div class="species-content"><h3>Pacific White Shrimp</h3><p><strong>Scientific name:</strong> Litopenaeus vannamei</p><p>Also called Vannamei shrimp. Widely farmed in India because of its commercial importance and adaptability to controlled aquaculture conditions.</p></div></div>
+    <div class="species-card"><img src="https://images.unsplash.com/photo-1565680018434-b513d5e5fd47?w=900" alt="Black tiger shrimp"><div class="species-content"><h3>Black Tiger Shrimp</h3><p><strong>Scientific name:</strong> Penaeus monodon</p><p>A commercially important shrimp species, recognised by its dark body bands. It is also farmed in India.</p></div></div>
+  </div>
+  <div class="section-title" style="margin:30px 0 16px">Our Three Sensors</div>
+  <div class="sensor-grid">
+    <div class="sensor-card"><h3>Temperature Sensor</h3><p><strong>Model:</strong> DS18B20</p><p>Measures water temperature when its waterproof probe is properly immersed.</p><p><strong>ESP32 Pin:</strong> GPIO 4</p><p><strong>Output:</strong> Degrees Celsius (°C)</p></div>
+    <div class="sensor-card"><h3>pH Sensor</h3><p><strong>Model:</strong> PH-4502C</p><p>Measures the acidity or alkalinity of a properly tested water sample.</p><p><strong>ESP32 Pin:</strong> GPIO 34</p><p><strong>Output:</strong> pH value</p></div>
+    <div class="sensor-card"><h3>Turbidity Sensor</h3><p><strong>Model:</strong> TS-300B / TSW-30 setup</p><p>Uses light-based sensing to estimate how clear or cloudy a water sample is.</p><p><strong>ESP32 Pin:</strong> GPIO 35</p><p><strong>Website output:</strong> Clear / Slightly Cloudy / Cloudy</p></div>
+  </div>
+  <div class="card" style="margin-top:20px"><div class="section-title">How Our System Works</div><p class="muted">1. Sensors collect temperature, pH and turbidity readings.<br>2. ESP32 processes the readings.<br>3. USB sends the readings to the website as JSON.<br>4. ShrimpSense reviews the values using local JavaScript rules.<br>5. Readings are saved in this browser for graphs and daily averages.<br>6. Notifications inform the user about configured threshold alerts.</p></div>
+</section>
+<footer>ShrimpSense Suggestions · Multi-Species Shrimp Farm Monitoring System</footer>
+</main>
+</div>
+
+<script>
+"use strict";
+
+// Navigation
+function showPage(pageId,button){
+  document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+  document.getElementById(pageId).classList.add("active");
+  document.querySelectorAll("nav button").forEach(b=>b.classList.remove("active"));
+  if(button) button.classList.add("active");
+  if(pageId==="analytics"){updateAnalytics();setTimeout(drawAllCharts,50);}
+}
+
+// Settings and saved readings
+let serialPort=null,reader=null,latestData=null,previousAlert="";
+let thresholds={phMin:7.5,phMax:8.5,tempMin:26,tempMax:32,turbMin:0.38,turbMax:0.43};
+const STORAGE_KEY="shrimpSenseReadingsV2";
+let savedReadings=loadReadings();
+
+function loadReadings(){
+  try{const x=JSON.parse(localStorage.getItem(STORAGE_KEY)||"[]");return Array.isArray(x)?x:[];}
+  catch(e){return [];}
+}
+function saveReadings(){
+  try{localStorage.setItem(STORAGE_KEY,JSON.stringify(savedReadings.slice(-10000)));}
+  catch(e){console.warn("Could not save readings in browser storage",e);}
+}
+function todayKey(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+function todaysReadings(){const key=todayKey();return savedReadings.filter(x=>x.day===key);}
+function average(arr,key){if(!arr.length)return null;return arr.reduce((s,x)=>s+Number(x[key]),0)/arr.length;}
+
+// USB Serial connection: ESP32 should send one JSON object per line at 115200 baud.
+async function connectESP32(){
+  if(!("serial" in navigator)){alert("Use Google Chrome or Microsoft Edge on your laptop. Web Serial requires a supported browser.");return;}
+  try{
+    serialPort=await navigator.serial.requestPort();
+    await serialPort.open({baudRate:115200});
+    document.getElementById("connectionStatus").textContent="USB: Connected";
+    readSerialData();
+  }catch(error){console.error(error);alert("USB connection failed: "+error.message);}
+}
+async function readSerialData(){
+  const decoder=new TextDecoderStream();
+  serialPort.readable.pipeTo(decoder.writable).catch(()=>{});
+  reader=decoder.readable.getReader();
+  let buffer="";
+  try{
+    while(true){
+      const {value,done}=await reader.read();
+      if(done)break;
+      buffer+=value;
+      const lines=buffer.split("\n");buffer=lines.pop();
+      for(let line of lines){
+        line=line.trim();if(!line)continue;
+        try{processSensorData(JSON.parse(line));}
+        catch(error){console.log("Invalid JSON line:",line);}
+      }
+    }
+  }catch(error){console.error("Serial read error:",error);}
+  finally{document.getElementById("connectionStatus").textContent="USB: Disconnected";}
+}
+function processSensorData(data){
+  const temperature=Number(data.temperature),ph=Number(data.ph);
+  const turbidity=Number(data.turbidity_voltage??data.turbidity);
+  if(!Number.isFinite(temperature)||!Number.isFinite(ph)||!Number.isFinite(turbidity))return;
+  const now=new Date();
+  latestData={temperature,ph,turbidity,time:now.toISOString()};
+  savedReadings.push({time:now.toISOString(),day:todayKey(),temperature,ph,turbidity});
+  if(savedReadings.length>10000)savedReadings=savedReadings.slice(-10000);
+  saveReadings();
+  updateDashboard();analyseSensors();addHistory();updateAnalytics();
+}
+
+// Provisional clarity classification. Calibrate against real water samples before relying on it.
+function getWaterClarity(voltage){
+  if(voltage>=thresholds.turbMin)return{text:"Clear",status:"At or above clear-water reference",className:"good"};
+  if(voltage>=thresholds.turbMin*0.79)return{text:"Slightly Cloudy",status:"Compare with a water sample",className:"warning"};
+  return{text:"Cloudy",status:"Compare with a water sample",className:"danger"};
+}
+function updateStatus(id,good){
+  const el=document.getElementById(id);
+  el.textContent=good?"Within configured range":"Outside configured range";
+  el.className="card-status "+(good?"good":"warning");
+}
+function updateDashboard(){
+  if(!latestData)return;
+  const d=latestData,clarity=getWaterClarity(d.turbidity);
+  document.getElementById("temperature").textContent=d.temperature.toFixed(2);
+  document.getElementById("ph").textContent=d.ph.toFixed(2);
+  document.getElementById("clarityText").textContent=clarity.text;
+  document.getElementById("turbidityStatus").textContent=clarity.status;
+  document.getElementById("turbidityStatus").className="card-status "+clarity.className;
+  updateStatus("temperatureStatus",d.temperature>=thresholds.tempMin&&d.temperature<=thresholds.tempMax);
+  updateStatus("phStatus",d.ph>=thresholds.phMin&&d.ph<=thresholds.phMax);
+  document.getElementById("aiTemperature").textContent=d.temperature.toFixed(2)+" °C";
+  document.getElementById("aiPh").textContent=d.ph.toFixed(2);
+  document.getElementById("aiClarity").textContent=clarity.text;
+  document.getElementById("aiCount").textContent=todaysReadings().length;
+}
+function analyseSensors(){
+  if(!latestData)return;
+  const d=latestData,day=todaysReadings(),problems=[],suggestions=[],observations=[];
+  const clarity=getWaterClarity(d.turbidity);
+
+  // Evaluate each sensor against the farm thresholds configured by the user.
+  if(d.ph<thresholds.phMin){
+    problems.push("pH is below your configured minimum.");
+    suggestions.push("Recheck the pH probe using the correct calibration buffers, then test a fresh pond-water sample. Compare the result with an independent pH test before changing pond conditions.");
+  }else if(d.ph>thresholds.phMax){
+    problems.push("pH is above your configured maximum.");
+    suggestions.push("Repeat the pH test and verify calibration. If the high reading is confirmed, check it against your farm's water-management plan or an aquaculture technician before making adjustments.");
+  }else{
+    observations.push("pH is within your configured range.");
+  }
+
+  if(d.temperature<thresholds.tempMin){
+    problems.push("Temperature is below your configured minimum.");
+    suggestions.push("Confirm the DS18B20 probe is immersed in pond water and allow the reading to stabilise. Compare with a second thermometer and monitor the trend.");
+  }else if(d.temperature>thresholds.tempMax){
+    problems.push("Temperature is above your configured maximum.");
+    suggestions.push("Confirm the probe is shaded from direct sunlight and measuring pond water, not air or a warm surface. Recheck at another pond location and monitor for continued increase.");
+  }else{
+    observations.push("Temperature is within your configured range.");
+  }
+
+  if(d.turbidity<thresholds.turbMin){
+    problems.push("Turbidity signal is below the configured clear-water reference.");
+    suggestions.push("Take another sample from the same depth and compare it with a known clear-water sample. Check the probe window for dirt or bubbles. The current clarity label is provisional, not an NTU measurement.");
+  }else if(d.turbidity>thresholds.turbMax){
+    problems.push("Turbidity signal is above the configured upper reference.");
+    suggestions.push("Repeat the turbidity reading with the probe clean and correctly positioned. Compare samples from more than one pond location; this voltage alone cannot identify what is making the water cloudy.");
+  }else{
+    observations.push("Turbidity signal is between the configured reference values.");
+  }
+
+  // Compare recent readings with the previous sample to identify a change.
+  if(day.length>=2){
+    const prev=day[day.length-2];
+    const tempChange=d.temperature-Number(prev.temperature);
+    const phChange=d.ph-Number(prev.ph);
+    const turbChange=d.turbidity-Number(prev.turbidity);
+    if(Math.abs(tempChange)>=1)observations.push("Temperature changed by "+tempChange.toFixed(2)+" °C since the previous saved reading.");
+    if(Math.abs(phChange)>=0.3)observations.push("pH changed by "+phChange.toFixed(2)+" since the previous saved reading.");
+    if(Math.abs(turbChange)>=0.03)observations.push("The turbidity sensor signal changed by "+turbChange.toFixed(3)+" V since the previous saved reading.");
+  }
+
+  // Add practical next steps when data is limited.
+  if(day.length<5){
+    suggestions.push("Keep collecting readings at consistent intervals. There are only "+day.length+" saved readings today, so a reliable daily trend is not established yet.");
+  }else{
+    observations.push("Today's averages are based on "+day.length+" saved readings.");
+  }
+
+  const title=problems.length
+    ? "Sensor analysis found "+problems.length+" item(s) to check"
+    : "Readings are within your configured ranges";
+  const summary=problems.length
+    ? "The monitoring rules have identified readings that need verification and prepared suggested next steps."
+    : "No configured threshold has been crossed. Continue monitoring for changes rather than relying on one reading.";
+
+  const suggestionText=suggestions.length
+    ? "Suggested next steps:\n• "+suggestions.join("\n• ")
+    : "Suggested next steps:\n• Continue collecting readings at consistent intervals.\n• Check calibration regularly and compare sensor results with suitable water tests.\n• Review the daily averages and trend graphs for gradual changes.";
+
+  const details=[
+    "CURRENT READINGS",
+    "Temperature: "+d.temperature.toFixed(2)+" °C",
+    "pH: "+d.ph.toFixed(2),
+    "Water clarity: "+clarity.text,
+    "",
+    "ANALYSIS",
+    ...(problems.length?problems:observations),
+    "",
+    suggestionText,
+    "",
+    "Note: Suggestions are generated by local rules using your configured thresholds. They are monitoring guidance, not a diagnosis of pond health or a treatment recommendation. Confirm unusual results with calibrated tests and qualified aquaculture advice."
+  ].join("\n");
+
+  document.getElementById("homeAnalysisTitle").textContent=title;
+  document.getElementById("homeAnalysis").textContent=summary;
+  document.getElementById("homeAnalysisDetails").textContent=details;
+  document.getElementById("aiHeading").textContent=title;
+  document.getElementById("aiSummary").textContent=summary;
+  document.getElementById("aiResult").textContent=details;
+  updateAlerts(problems);
+}
+function updateAlerts(problems){
+  const box=document.getElementById("alerts");box.innerHTML="";
+  if(!problems.length){const el=document.createElement("div");el.className="alert-item";el.textContent="No configured threshold alerts.";box.appendChild(el);previousAlert="";return;}
+  problems.forEach(p=>{const el=document.createElement("div");el.className="alert-item warning-alert";el.textContent=p;box.appendChild(el);});
+  const key=problems.join("|");
+  if(key!==previousAlert)sendNotification("ShrimpSense Monitoring Alert",problems.join(" "));
+  previousAlert=key;
+}
+function addHistory(){
+  const box=document.getElementById("history");
+  const rows=savedReadings.slice(-12).reverse();
+  box.innerHTML="";
+  rows.forEach(item=>{
+    const row=document.createElement("div");row.className="history-row";
+    const t=document.createElement("span");t.textContent=new Date(item.time).toLocaleTimeString();
+    const v=document.createElement("strong");v.textContent="pH "+Number(item.ph).toFixed(2)+" | "+Number(item.temperature).toFixed(1)+" °C | "+getWaterClarity(Number(item.turbidity)).text;
+    row.append(t,v);box.appendChild(row);
+  });
+}
+function saveThresholds(){
+  const ids=["phMin","phMax","tempMin","tempMax","turbMin","turbMax"],v={};
+  for(const id of ids){v[id]=Number(document.getElementById(id).value);if(!Number.isFinite(v[id])){alert("Enter valid threshold values.");return;}}
+  if(v.phMin>=v.phMax||v.tempMin>=v.tempMax||v.turbMin>=v.turbMax){alert("Minimum values must be lower than maximum values.");return;}
+  thresholds=v;if(latestData){updateDashboard();analyseSensors();}updateAnalytics();alert("Thresholds saved.");
+}
+
+// Suggestions are displayed automatically from the latest sensor readings.
+
+// Daily analytics
+function updateAnalytics(){
+  const day=todaysReadings(),count=day.length;
+  const t=average(day,"temperature"),p=average(day,"ph"),v=average(day,"turbidity");
+  document.getElementById("avgTemp").textContent=t===null?"-- °C":t.toFixed(2)+" °C";
+  document.getElementById("avgPh").textContent=p===null?"--":p.toFixed(2);
+  document.getElementById("avgClarity").textContent=v===null?"--":getWaterClarity(v).text;
+  document.getElementById("avgTempCount").textContent=count+" readings today";
+  document.getElementById("avgPhCount").textContent=count+" readings today";
+  document.getElementById("avgClarityCount").textContent=count?count+" readings · average signal classified":"Based on average sensor signal";
+  document.getElementById("dailySummary").textContent=count
+    ?"Today ("+todayKey()+"): "+count+" readings saved. Average temperature "+t.toFixed(2)+" °C, average pH "+p.toFixed(2)+", average clarity "+getWaterClarity(v).text+"."
+    :"No readings saved for today yet. Connect the ESP32 to start collecting data.";
+  if(document.getElementById("analytics").classList.contains("active"))drawAllCharts();
+}
+function drawChart(canvasId,items,key,label,decimals){
+  const canvas=document.getElementById(canvasId);if(!canvas)return;
+  const rect=canvas.getBoundingClientRect(),w=Math.max(300,rect.width),h=Math.max(180,rect.height),ratio=window.devicePixelRatio||1;
+  canvas.width=w*ratio;canvas.height=h*ratio;
+  const ctx=canvas.getContext("2d");ctx.scale(ratio,ratio);ctx.clearRect(0,0,w,h);
+  const left=43,right=14,top=15,bottom=30,cw=w-left-right,ch=h-top-bottom;
+  ctx.font="11px Arial";ctx.strokeStyle="#E8EDF2";ctx.fillStyle="#718096";ctx.lineWidth=1;
+  const vals=items.map(x=>Number(x[key])).filter(Number.isFinite);
+  if(!vals.length){ctx.fillStyle="#718096";ctx.textAlign="center";ctx.fillText("Waiting for today's readings",w/2,h/2);return;}
+  let min=Math.min(...vals),max=Math.max(...vals);if(min===max){min-=1;max+=1;}
+  const pad=(max-min)*.12;min-=pad;max+=pad;
+  for(let i=0;i<=4;i++){const y=top+ch*i/4;ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(w-right,y);ctx.stroke();const n=max-(max-min)*i/4;ctx.textAlign="right";ctx.fillText(n.toFixed(decimals),left-8,y+4);}
+  ctx.strokeStyle="#FF6B4A";ctx.lineWidth=2.5;ctx.beginPath();
+  vals.forEach((v,i)=>{const x=left+(vals.length===1?cw/2:cw*i/(vals.length-1));const y=top+ch-(v-min)/(max-min)*ch;if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);});
+  ctx.stroke();ctx.fillStyle="#FF6B4A";
+  vals.forEach((v,i)=>{const x=left+(vals.length===1?cw/2:cw*i/(vals.length-1));const y=top+ch-(v-min)/(max-min)*ch;ctx.beginPath();ctx.arc(x,y,3,0,Math.PI*2);ctx.fill();});
+  ctx.fillStyle="#718096";ctx.textAlign="left";ctx.fillText(items.length?new Date(items[0].time).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}):"",left,h-8);
+  ctx.textAlign="right";ctx.fillText(items.length?new Date(items[items.length-1].time).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}):"",w-right,h-8);
+}
+function drawAllCharts(){
+  const day=todaysReadings();
+  drawChart("tempChart",day,"temperature","Temperature",1);
+  drawChart("phChart",day,"ph","pH",2);
+  drawChart("clarityChart",day,"turbidity","Clarity signal",3);
+}
+window.addEventListener("resize",()=>{if(document.getElementById("analytics").classList.contains("active"))drawAllCharts();});
+function exportData(){
+  if(!savedReadings.length){alert("There are no saved readings to export.");return;}
+  const rows=[["Timestamp","Date","Temperature_C","pH","Turbidity_Signal_V"],...savedReadings.map(x=>[x.time,x.day,x.temperature,x.ph,x.turbidity])];
+  const csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\n");
+  const blob=new Blob([csv],{type:"text/csv"}),url=URL.createObjectURL(blob),a=document.createElement("a");
+  a.href=url;a.download="shrimp-sense-readings.csv";a.click();URL.revokeObjectURL(url);
+}
+
+// Browser notifications
+async function enableNotifications(){
+  if(!("Notification" in window)){alert("Notifications are not supported by this browser.");return;}
+  const permission=await Notification.requestPermission();
+  if(permission==="granted")new Notification("ShrimpSense",{body:"Monitoring notifications are enabled."});
+  else alert("Notification permission was not granted.");
+}
+function sendNotification(title,message){
+  if("Notification" in window&&Notification.permission==="granted")new Notification(title,{body:message});
+}
+
+// Initial display
+if(!("serial" in navigator))document.getElementById("connectionStatus").textContent="USB: Use Chrome or Edge";
+addHistory();
+updateAnalytics();
+</script>
+</body>
+</html>
