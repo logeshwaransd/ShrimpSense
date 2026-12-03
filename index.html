@@ -33,7 +33,9 @@ button{border:0;border-radius:9px;padding:12px 17px;font-weight:700;cursor:point
 .ai-panel{background:var(--navy);color:#fff;padding:24px;border-radius:15px;margin-bottom:18px}
 .ai-tag{display:inline-block;background:rgba(255,107,74,.2);color:#FFAA95;padding:7px 11px;border-radius:20px;font-size:10px;font-weight:700;margin-bottom:16px;letter-spacing:.5px}
 .ai-panel h2{font-size:22px;margin-bottom:10px}.ai-panel p{color:#D5E0EA;font-size:14px;line-height:1.7}
-.ai-result{margin-top:15px;padding:14px;background:#173B59;border-radius:10px;font-size:13px;line-height:1.7}
+.ai-result{margin-top:15px;padding:18px;background:#F8FAFC;color:#0A2540;border:1px solid #DCE5EE;border-radius:10px;font-size:14px;line-height:1.85;white-space:pre-wrap;overflow-wrap:anywhere}.ai-result *{color:#0A2540}
+#geminiOutput{background:#F8FAFC;color:#0A2540;border:1px solid #DCE5EE;min-height:90px}
+#geminiOutput strong,#geminiOutput b{color:#0A2540}
 .alert-list{display:flex;flex-direction:column;gap:10px}.alert-item{padding:12px;border-radius:9px;background:#F7F9FB;border-left:4px solid var(--green);font-size:12px;line-height:1.6}.alert-item.warning-alert{border-left-color:var(--yellow)}.alert-item.danger-alert{border-left-color:var(--red)}
 .history{max-height:260px;overflow-y:auto}.history-row{display:flex;justify-content:space-between;gap:10px;padding:11px 0;border-bottom:1px solid var(--border);font-size:12px}.history-row strong{text-align:right}
 .setting-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:13px}.setting label{display:block;font-size:11px;color:var(--muted);margin-bottom:7px}.setting input{width:100%;padding:11px;border:1px solid var(--border);border-radius:8px}
@@ -367,6 +369,16 @@ function saveThresholds(){
 }
 
 // Gemini AI analysis: the API key stays on Vercel, never in this HTML file.
+function formatGeminiText(text){
+  const escaped=String(text).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+  return escaped
+    .replace(/^###\\s+(.+)$/gm,"<strong>$1</strong>")
+    .replace(/^##\\s+(.+)$/gm,"<strong>$1</strong>")
+    .replace(/^#\\s+(.+)$/gm,"<strong>$1</strong>")
+    .replace(/\\*\\*(.*?)\\*\\*/g,"<strong>$1</strong>")
+    .replace(/^\\s*[-•]\\s+(.+)$/gm,"• $1");
+}
+
 async function askGemini(){
   const output=document.getElementById("geminiOutput");
   const button=document.getElementById("geminiButton");
@@ -390,7 +402,7 @@ async function askGemini(){
     });
     const data=await response.json();
     if(!response.ok) throw new Error(data.error||"Gemini request failed");
-    output.textContent=data.answer||"Gemini returned an empty response.";
+    output.innerHTML=formatGeminiText(data.answer||"Gemini returned an empty response.");
   }catch(error){
     console.error("Gemini analysis error:",error);
     output.textContent="Could not get Gemini analysis: "+error.message+". Check your Vercel API deployment and GEMINI_API_KEY setting.";
