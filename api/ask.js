@@ -7,43 +7,42 @@ export default async function handler(req, res) {
   const apiKey = process.env.GEMINI_API_KEY;
 
   if (!apiKey) {
-    return res.status(500).json({ error: "Gemini API key is missing" });
+    return res.status(500).json({
+      error: "GEMINI_API_KEY is missing from Vercel Environment Variables."
+    });
   }
 
   const { temperature, ph, turbidity_voltage } = req.body || {};
 
-  const readings = {
-    temperature: Number(temperature),
-    ph: Number(ph),
-    turbidity_voltage: Number(turbidity_voltage)
-  };
-
   if (
-    !Number.isFinite(readings.temperature) ||
-    !Number.isFinite(readings.ph) ||
-    !Number.isFinite(readings.turbidity_voltage)
+    !Number.isFinite(Number(temperature)) ||
+    !Number.isFinite(Number(ph)) ||
+    !Number.isFinite(Number(turbidity_voltage))
   ) {
-    return res.status(400).json({ error: "Invalid sensor readings" });
+    return res.status(400).json({
+      error: "Invalid or missing sensor readings."
+    });
   }
 
   const prompt = `
-You are the water-monitoring assistant for ShrimpSense.
+You are ShrimpSense AI, an assistant for shrimp pond water monitoring.
 
-Analyse these shrimp pond sensor readings:
-Temperature: ${readings.temperature} °C
-pH: ${readings.ph}
-Turbidity sensor voltage: ${readings.turbidity_voltage} V
+Analyse these sensor readings:
+Temperature: ${temperature} °C
+pH: ${ph}
+Turbidity sensor voltage: ${turbidity_voltage} V
 
-Explain:
-1. What the readings indicate.
-2. Any values outside the configured monitoring limits.
+Give:
+1. A simple explanation of the readings.
+2. Values that may need attention.
 3. Practical checks the farmer can perform.
-4. Whether further water testing is recommended.
+4. Whether additional water testing is recommended.
 
-Be concise, clear and cautious.
-Do not diagnose shrimp diseases or recommend chemical dosing.
-Turbidity voltage is not an NTU measurement.
-These readings alone cannot establish overall pond safety.
+Use clear, simple English.
+Do not diagnose shrimp diseases.
+Do not recommend chemical dosing.
+Do not describe turbidity voltage as NTU.
+Do not claim these readings alone prove pond water is safe.
 `;
 
   try {
@@ -56,7 +55,11 @@ These readings alone cannot establish overall pond safety.
           "x-goog-api-key": apiKey
         },
         body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
+          contents: [
+            {
+              parts: [{ text: prompt }]
+            }
+          ],
           generationConfig: {
             temperature: 0.4,
             maxOutputTokens: 500
@@ -68,21 +71,32 @@ These readings alone cannot establish overall pond safety.
     const data = await response.json();
 
     if (!response.ok) {
-      console.error("Gemini API error:", data);
+      console.error("Gemini API error:", response.status, data);
+
       return res.status(502).json({
-        error: "Gemini could not process the readings"
+        error: `Gemini API returned HTTP ${response.status}: ${
+          data.error?.message || data.error?.status || "Unknown provider error"
+        }`
       });
     }
 
-    const answer =
-      data.candidates?.[0]?.content?.parts
-        ?.map(part => part.text || "")
-        .join("") || "No response generated.";
+    const answer = data.candidates?.[0]?.content?.parts
+      ?.map(part => part.text || "")
+      .join("");
+
+    if (!answer) {
+      return res.status(502).json({
+        error: "Gemini returned an empty response."
+      });
+    }
 
     return res.status(200).json({ answer });
 
   } catch (error) {
     console.error("Server error:", error);
-    return res.status(500).json({ error: "Server error" });
+
+    return res.status(500).json({
+      error: "Server connection error. Check the Vercel deployment."
+    });
   }
 }
